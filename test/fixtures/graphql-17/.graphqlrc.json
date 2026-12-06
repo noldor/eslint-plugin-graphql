@@ -1,0 +1,6 @@
+{
+  "schema": [
+    { "schema.graphql": { "skipGraphQLImport": false } },
+    "generated.graphql"
+  ]
+}

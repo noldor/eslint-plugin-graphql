@@ -1,0 +1,22 @@
+# import * from "./account.graphql"
+
+"""Account queries."""
+type Query {
+  """Find an account by one identifier."""
+  account(
+    """The identifier to match."""
+    by: AccountLocator!
+  ): Account
+}
+
+"""Account mutations."""
+type Mutation {
+  """Delete an account and return its identifier."""
+  deleteAccount(
+    """The identifier of the account to delete."""
+    id: SerialID!
+  ): SerialID! @legacy
+}
+
+"""Marks fields still served by the legacy backend."""
+directive @legacy @sunset(on: "2028-01-01") on FIELD_DEFINITION
