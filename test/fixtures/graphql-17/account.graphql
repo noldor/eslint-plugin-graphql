@@ -1,0 +1,27 @@
+# import * from "./generated.graphql"
+
+"""A numeric identifier."""
+scalar SerialID
+
+"""A globally unique identifier."""
+scalar UUID
+
+"""An account."""
+type Account {
+  """The account identifier."""
+  id: SerialID!
+  """The tenant identifier."""
+  tenantId: UUID!
+  """The old public label."""
+  legacyName: String @deprecated(reason: "Use displayName before 2028-01-01.")
+  """The public label."""
+  displayName: String @generated(source: "accounts")
+}
+
+"""Exactly one way to locate an account."""
+input AccountLocator @oneOf {
+  """Find by account identifier."""
+  id: SerialID
+  """Find by tenant identifier."""
+  tenantId: UUID
+}

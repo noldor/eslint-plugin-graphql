@@ -6,7 +6,8 @@ English Conventional Commits, independent review and ordinary merge commits.
 
 Require `Quality` and `PR title` on `master`, an up-to-date branch and resolved
 discussions. Block force pushes and branch deletion; allow no bypass actors.
-`Quality` depends on all Node.js 20/22/24 and ESLint 9/10 test jobs. Use only
+`Quality` requires all Node.js 22/24/26 and ESLint 9/10 test jobs, a Betterleaks
+scan of the publication commit range, and an npm lockfile audit. Use only
 ordinary merge commits. Follow the workspace `AGENTS.md` policy for enabling
 auto-merge immediately after opening the PR; the required checks still gate merging.
 
@@ -40,10 +41,12 @@ Release makes up to 30 fresh verification requests, with a 10-second request tim
 and 10 seconds between attempts. An available version with a different `gitHead`
 fails immediately. The release job has a 10-minute overall timeout.
 
-Verify installation from the registry before updating consumers. `npm run check`
-tests the rules and prints the npm archive manifest. Distribution must contain
-only package.json, LICENSE, README.md, src/*.js and docs/*.md; no tests, credentials,
-node_modules, lockfile or release automation.
+Verify installation from the registry with strict peer and engine checks before
+updating consumers. The test jobs replay the lockfile with
+`npm ci --strict-peer-deps --engine-strict --ignore-scripts --no-audit`.
+The release job publishes the same checked revision with lifecycle scripts
+disabled. `npm run check` tests the rules and verifies the npm archive allowlist. The
+archive contains package.json, LICENSE, README.md, src/*.js and docs/*.md.
 
 References: [npm trusted publishers](https://docs.npmjs.com/trusted-publishers/),
 [publishing](https://docs.npmjs.com/cli/v11/commands/npm-publish/).

@@ -64,7 +64,10 @@ if (command === 'git') {
 test('release waits for registry processing after publishing exactly once', context => {
   const result = release(context, 'delayed');
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.calls.filter(call => call.command === 'npm' && call.args[0] === 'publish').length, 1);
+  const publishCalls = result.calls.filter(call => call.command === 'npm' && call.args[0] === 'publish');
+  assert.deepEqual(publishCalls.map(call => call.args), [
+    ['publish', '--access', 'public', '--provenance', '--ignore-scripts'],
+  ]);
   assert.equal(result.calls.filter(call => call.command === 'sleep').length, 2);
 });
 

@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [20, 22, 24]
+        node: [22, 24, 26]
         eslint: [9, 10]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -44,8 +44,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm install --no-save --package-lock=false --ignore-scripts eslint@${{ matrix.eslint }}
+      - run: npm ci --strict-peer-deps --engine-strict --ignore-scripts --no-audit
+      - if: matrix.eslint == 9
+        run: npm install --no-save --package-lock=false --strict-peer-deps --engine-strict --ignore-scripts --no-audit eslint@9
       - run: npm run check
 
   quality:
@@ -58,6 +59,13 @@ jobs:
           TEST_RESULT: ${{ needs.test.result }}
         run: test "$TEST_RESULT" = success
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan publication range for secrets
+        env:
+          SCAN_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash .github/check-secrets.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
@@ -82,8 +90,7 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - run: npm install --global npm@11.19.0
-      - run: npm ci --ignore-scripts
+      - run: npm install --global npm@11.19.0 --ignore-scripts --no-audit
       - name: Check exact release revision
         run: test "$(git ls-remote origin refs/heads/master | cut -f1)" = "$GITHUB_SHA"
       - name: Find an existing tag for this checked revision
@@ -114,10 +121,10 @@ jobs:
         run: |
           test "$(git ls-remote origin refs/heads/master | cut -f1)" = "$GITHUB_SHA"
           version=${RELEASE_TAG#v}
-          npm version "$version" --no-git-tag-version --allow-same-version
+          npm version "$version" --no-git-tag-version --allow-same-version --ignore-scripts
           published=$(npm view "@noldor/eslint-plugin-graphql@$version" gitHead 2>/dev/null || true)
           if [ -z "$published" ]; then
-            npm publish --access public --provenance
+            npm publish --access public --provenance --ignore-scripts
           fi
           for attempt in $(seq 1 30); do
             if published=$(npm view "@noldor/eslint-plugin-graphql@$version" gitHead --prefer-online --fetch-retries=0 --fetch-timeout=10000); then

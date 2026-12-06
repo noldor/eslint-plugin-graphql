@@ -1,0 +1,2 @@
+directive @generated(source: String!) on FIELD_DEFINITION
+directive @sunset(on: String!) on DIRECTIVE_DEFINITION
