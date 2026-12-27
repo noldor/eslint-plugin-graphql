@@ -10,6 +10,7 @@ schema configuration from the [migration guide](migration.md).
   'noldor-graphql/lighthouse-operations': ['error', {
     operationTypeSuffixes: ['Queries', 'Mutations'],
     operationTypes: ['BillingActions'],
+    resolverDirectives: ['deferred'],
     namespaceRoots: ['Company'],
     technicalFields: ['Query.health'],
   }],
@@ -19,14 +20,17 @@ schema configuration from the [migration guide](migration.md).
 Options are additive to the schema's query and mutation root types and default
 to empty lists. Select capability groups by exact type name or suffix. On those
 operation types each field must declare an explicit `@field`, `@paginate` with a
-resolver or a `@namespaced` group returning one object. Automatic reads and writes such as `@find`
+resolver, a configured custom resolver directive or a `@namespaced` group
+returning one object. Automatic reads and writes such as `@find`
 and `@create` cannot replace the use case. Ordinary relationship and property
 fields on domain types do not require operation handlers.
 
 Nested, non-operation pagination may use a constrained builder or native model
-pagination. All explicit handlers (including nested builders) require the matching
-namespace argument on the enclosing type definition or extension. Keep both
-keys in a single `@namespace` map. Lighthouse reads the first map and a field
+pagination. Use `resolverDirectives` to include custom directives that accept
+a `resolver` string and use Lighthouse namespace lookup under their own name.
+All explicit handlers (including nested builders) require the matching
+namespace argument on the enclosing type definition or extension. Keep all
+required keys in a single `@namespace` map. Lighthouse reads the first map and a field
 override can shadow the type setting. Use an invokable class
 relative to that namespace. Subnamespaces and explicit `@__invoke` are allowed.
 The rule detects a leading backslash, a repeated namespace or a configured

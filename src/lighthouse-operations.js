@@ -7,7 +7,6 @@ const automatic = new Set([
   'upsert', 'upsertMany', 'delete', 'forceDelete', 'restore',
 ]);
 const validation = new Set(['validate', 'validator', 'rules', 'rulesForArray']);
-const handlers = new Set(['field', 'paginate']);
 
 function argument(directive, name) {
   const value = directive.arguments?.find(arg => arg.name.value === name)?.value;
@@ -53,6 +52,7 @@ export default {
     schema: [{
       type: 'object', additionalProperties: false,
       properties: {
+        resolverDirectives: typeNames,
         operationTypes: typeNames,
         operationTypeSuffixes: typeNames,
         namespaceRoots: typeNames,
@@ -75,9 +75,11 @@ export default {
   },
   create(context) {
     const {
-      operationTypes = [], operationTypeSuffixes = [], namespaceRoots = [], technicalFields = [],
+      operationTypes = [], operationTypeSuffixes = [], namespaceRoots = [],
+      technicalFields = [], resolverDirectives = [],
     } = context.options[0] ?? {};
     const schema = requireGraphQLSchema('lighthouse-operations', context);
+    const handlers = new Set(['field', 'paginate', ...resolverDirectives]);
     const operations = new Set([schema.getQueryType()?.name, schema.getMutationType()?.name, ...operationTypes]);
     return {
       Directive(node) {

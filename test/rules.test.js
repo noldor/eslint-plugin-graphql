@@ -223,3 +223,16 @@ test('requires capability groups to return one object and reports explicit valid
   `, lighthouse);
   assert.deepEqual(messages.map(m => m.messageId), ['group', 'group', 'validation']);
 });
+
+test('supports custom handler directives without applying them to unrelated schemas', async () => {
+  const code = String.raw`
+    type User @namespace(deferred: "Reader") {
+      contacts: [User] @deferred(resolver: "Contacts")
+      groups: [Group] @deferred(resolver: "Reader\\Groups")
+    }
+    extend type Query { users: [User] @deferred(resolver: "Users") }
+  `;
+  const messages = await lint(code, lighthouse, { resolverDirectives: ['deferred'] });
+  assert.deepEqual(messages.map(m => m.messageId), ['relative', 'namespace']);
+  assert.deepEqual((await lint(code, lighthouse)).map(m => m.messageId), ['missing']);
+});
