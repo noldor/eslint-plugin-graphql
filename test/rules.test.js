@@ -88,3 +88,138 @@ test('recommended config requires descriptions on every type, field, argument an
   const [result] = await eslint.lintText(source, { filePath: 'schema.graphql' });
   assert.equal(result.messages.filter(m => m.ruleId === '@graphql-eslint/require-description').length, 11);
 });
+
+const lighthouse = 'lighthouse-operations';
+
+test('Lighthouse checks are opt-in and allow relative invokable handlers and relationships', async () => {
+  assert.equal(plugin.configs.recommended.rules['noldor-graphql/lighthouse-operations'], undefined);
+  const code = String.raw`
+    type Query { users: UserQueries @namespaced }
+    extend type UserQueries @namespace(field: "Example\\Reads", paginate: "Example\\Lists") {
+      user: User @field(resolver: "Details")
+      users: [User!]! @paginate(resolver: "Paginated")
+    }
+    type User @namespace(field: "Example\\User") {
+      id: SerialID!
+      label: String! @field(resolver: "Fields\\Label")
+      friends: [User!]! @hasMany
+    }
+  `;
+  assert.deepEqual(await lint(code, lighthouse), []);
+});
+
+test('requires the correct type namespace for each handler and rejects absolute paths and methods', async () => {
+  const code = String.raw`
+    extend type Query @namespace(field: "Example\\Reads") {
+      other: User @field(resolver: "Example\\Reads\\Other")
+      users: [User!]! @paginate(resolver: "ListUsers")
+      first: User @field(resolver: "Read@run")
+      root: User @field(resolver: "\\Other")
+    }
+    type User { label: String! @field(resolver: "Label") }
+  `;
+  const messages = await lint(code, lighthouse, { namespaceRoots: ['Example'] });
+  assert.deepEqual(messages.map(m => [m.line, m.messageId]), [
+    [3, 'relative'], [4, 'namespace'], [5, 'invokable'], [6, 'relative'], [8, 'namespace'],
+  ]);
+});
+
+test('rejects automatic business operations and validation directives, including nested inputs', async () => {
+  const code = `
+    type Query { first: User @first }
+    extend type UserMutations @namespace(field: "Actions") {
+      add(user: UserInput @rulesForArray): User @create
+      edit: User @field(resolver: "Edit") @validator
+      items: [User] @paginate(model: "User")
+      missing: String
+    }
+    input UserInput { name: String @rules }
+    type User { name: String }
+  `;
+  const messages = await lint(code, lighthouse, { operationTypes: ['UserMutations'] });
+  assert.deepEqual(messages.map(m => m.messageId), [
+    'automatic', 'validation', 'automatic', 'validation', 'resolver', 'missing', 'validation',
+  ]);
+});
+
+test('keeps technical exceptions exact and does not disable unrelated checks', async () => {
+  const code = 'type Query { ping: String health: String } type User { ping: String }';
+  const messages = await lint(code, lighthouse, { technicalFields: ['Query.ping'] });
+  assert.deepEqual(messages.map(m => m.messageId), ['missing']);
+  assert.match(messages[0].message, /Query\.health/u);
+  await assert.rejects(lint(code, lighthouse, { technicalFields: ['Query.*'] }));
+});
+
+test('groups selected by suffix stay checked, including on extensions and without duplicate diagnostics', async () => {
+  const messages = await lint(
+    'extend type OrderQueries { blank: String implicit: String @all } type Order { id: ID! }',
+    lighthouse, { operationTypeSuffixes: ['Queries'] },
+  );
+  assert.deepEqual(messages.map(m => m.messageId), ['missing', 'automatic']);
+  assert.match(messages[0].message, /OrderQueries\.blank/u);
+  assert.deepEqual(await lint('type Order { id: ID! }', lighthouse), []);
+});
+
+test('validates direct handlers without guessing the application namespace', async () => {
+  const messages = await lint(String.raw`
+    type Query @namespace(field: "Org\\Reads") {
+      same: String @field(resolver: "Org\\Reads\\Same")
+      valid: String @field(resolver: "Sub\\Reader@__invoke")
+      other: String @field(resolver: "Bad@method@__invoke")
+    }
+  `, lighthouse);
+  assert.deepEqual(messages.map(m => m.messageId), ['relative', 'invokable']);
+});
+
+test('keeps nested pagination distinct from a business query', async () => {
+  const code = `
+    type User @namespace(paginate: "Relations") {
+      friends: [User] @paginate(builder: "Friends")
+      posts: [Post] @paginate(model: "Post")
+    }
+    type Query @namespace(paginate: "Operations") {
+      users: [User] @paginate(builder: "Users")
+    }
+  `;
+  const messages = await lint(code, lighthouse);
+  assert.deepEqual(messages.map(m => [m.line, m.messageId]), [[7, 'resolver']]);
+});
+
+test('checks the first effective namespace and requires a class before @__invoke', async () => {
+  const code = `
+    type Query @namespace(field: "Read") @namespace(paginate: "Lists") {
+      users: [User] @paginate(resolver: "Users")
+      shadowed: User @namespace(field: "Other") @field(resolver: "Get")
+      blank: User @field(resolver: "@__invoke")
+      user: User @field(resolver: "Get") @namespace(field: "Read")
+    }
+  `;
+  const messages = await lint(code, lighthouse);
+  assert.deepEqual(messages.map(m => [m.line, m.messageId]), [
+    [3, 'namespace'], [4, 'namespace'], [5, 'resolver'],
+  ]);
+});
+
+test('applies PHP namespace roots and technical exceptions only to their own checks', async () => {
+  const code = String.raw`
+    type Query @namespace(field: "Company\\Read") {
+      alt: String @field(resolver: "Company\\Elsewhere\\Get")
+      ping: String @validator
+    }
+  `;
+  const options = { technicalFields: ['Query.ping'] };
+  assert.deepEqual((await lint(code, lighthouse, options)).map(m => m.messageId), ['validation']);
+  const messages = await lint(code, lighthouse, { ...options, namespaceRoots: ['Company'] });
+  assert.deepEqual(messages.map(m => m.messageId), ['relative', 'validation']);
+});
+
+test('requires capability groups to return one object and reports explicit validation middleware', async () => {
+  const messages = await lint(`
+    type Mutation {
+      approve: Boolean! @namespaced
+      users: [User!] @namespaced
+      good: UserMutations! @namespaced @validate
+    }
+  `, lighthouse);
+  assert.deepEqual(messages.map(m => m.messageId), ['group', 'group', 'validation']);
+});

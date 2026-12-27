@@ -6,7 +6,7 @@ const files = archive.files.map(file => file.path);
 for (const path of files) {
   assert.match(path, /^(?:package\.json|LICENSE|README\.md|src\/[a-z-]+\.js|docs\/[a-z-]+\.md)$/u);
 }
-for (const path of ['package.json', 'LICENSE', 'README.md', 'src/index.js', 'src/deletion-result-id.js', 'src/prefer-id-scalars.js']) {
+for (const path of ['package.json', 'LICENSE', 'README.md', 'src/index.js', 'src/deletion-result-id.js', 'src/prefer-id-scalars.js', 'src/lighthouse-operations.js', 'docs/lighthouse-operations.md']) {
   assert.ok(files.includes(path), `Missing distribution file ${path}`);
 }
 console.log(`Verified ${files.length} public distribution files`);

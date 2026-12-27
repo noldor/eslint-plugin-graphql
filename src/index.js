@@ -1,10 +1,15 @@
 import graphql from '@graphql-eslint/eslint-plugin';
 import deletionResultId from './deletion-result-id.js';
+import lighthouseOperations from './lighthouse-operations.js';
 import preferIdScalars from './prefer-id-scalars.js';
 
 const plugin = {
   meta: { name: '@noldor/eslint-plugin-graphql' },
-  rules: { 'deletion-result-id': deletionResultId, 'prefer-id-scalars': preferIdScalars },
+  rules: {
+    'deletion-result-id': deletionResultId,
+    'prefer-id-scalars': preferIdScalars,
+    'lighthouse-operations': lighthouseOperations,
+  },
   configs: {},
 };
 
