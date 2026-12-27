@@ -27,6 +27,7 @@ register the default plugin under `noldor-graphql` and select individual rules.
 | camelCase public output fields, including interfaces and root extensions | [Field names](docs/field-names.md) |
 | Identifier-only deletion mutation results | [Deletion results](docs/deletion-result-id.md) |
 | Explicit identifier scalar contracts | [Identifier scalars](docs/prefer-id-scalars.md) |
+| Explicit Lighthouse operation handlers and validation (opt-in) | [Lighthouse operations](docs/lighthouse-operations.md) |
 
 Run `npm ci --strict-peer-deps --engine-strict --ignore-scripts --no-audit`,
 `npm run check` and `npm audit` before publication. The tarball contains
